@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YouduStore API Documentation</title>
+    <meta name="description" content="API Documentation for YouduStore - Digital Product Transaction API" />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #0f172a;
+        color: #ffffff;
+      }
+    </style>
+</head>
+<body>
+    <script
+      id="api-reference"
+      type="application/json"
+      data-theme="purple"
+      data-layout="modern"
+      data-proxy-url="https://proxy.scalar.com">
+      {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "YouduStore REST - API",
+          "version": "v1.0.0",
+          "description": "Welcome to the **YouduStore API** — a digital product transaction API designed for seamless top-ups, product listings, and account balance management.\n\n### 🔐 Authentication\nAll endpoints require **two keys** via headers:\n- `Authorization: Bearer <USER_API_TOKEN>` (unique per user)\n- `X-API-KEY: <GLOBAL_ACCESS_KEY>` (request from admin)\n\n### 🧪 Sandbox Mode\nSimulate transaction without deducting balance:\n- Add header `X-ENVIRONMENT: sandbox`\n- Or add query `?mode=sandbox`",
+          "contact": {
+            "name": "YouduStore Support",
+            "url": "https://youdustore.id"
+          }
+        },
+        "servers": [
+          {
+            "url": "https://api.youdustore.id",
+            "description": "Production & Sandbox Server"
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "apiKeyAuth": []
+          }
+        ],
+        "tags": [
+          { "name": "Balance", "description": "Balance operations" },
+          { "name": "Product", "description": "Product operations" },
+          { "name": "Order", "description": "Order operations" },
+          { "name": "Deposit", "description": "Deposit operations" },
+          { "name": "Callback", "description": "Callback operations" }
+        ],
+        "paths": {
+          "/api/v2/check-balance": {
+            "get": {
+              "tags": ["Balance"],
+              "summary": "Check current user balance",
+              "description": "Get user profile information and current saldo balance.",
+              "responses": {
+                "200": {
+                  "description": "User balance and profile",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "example": {
+                          "error": false,
+                          "code": 200,
+                          "message": "Success",
+                          "data": {
+                            "name": "John Doe",
+                            "email": "user@youdustore.id",
+                            "membership": "platinum",
+                            "phone_number": "081234567890",
+                            "balance": "150000.00"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "401": {
+                  "description": "Unauthorized",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "$ref": "#/components/schemas/ErrorResponse"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/api/v2/product": {
+            "get": {
+              "tags": ["Product"],
+              "summary": "Get product list",
+              "description": "Get all available products with prices based on your membership role.",
+              "parameters": [
+                {
+                  "name": "mode",
+                  "in": "query",
+                  "schema": {
+                    "type": "string",
+                    "enum": ["sandbox"]
+                  },
+                  "description": "Run in sandbox mode"
+                }
+              ],
+              "responses": {
+                "200": {
+                  "description": "Product list or sandbox result",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "example": {
+                          "error": false,
+                          "code": 200,
+                          "message": "Success",
+                          "data": [
+                            {
+                              "code": "ml-86",
+                              "serviceName": "86 Diamonds",
+                              "category": "Mobile Legends",
+                              "price": 18500,
+                              "status": "active"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/api/v2/order": {
+            "post": {
+              "tags": ["Order"],
+              "summary": "Place a new order",
+              "description": "Create a new order using saldo balance. The order will be processed automatically.",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "required": ["code", "referenceNumber", "data"],
+                      "properties": {
+                        "code": { "type": "string", "example": "ml-86", "description": "Product code from Product endpoint" },
+                        "data": { "type": "string", "example": "12345678|1234", "description": "User ID game, format: userid|zoneid" },
+                        "referenceNumber": { "type": "string", "example": "MY-ORDER-001", "description": "Your unique reference number" },
+                        "telp": { "type": "string", "example": "081234567890", "description": "WhatsApp number for notification" },
+                        "callback_url": { "type": "string", "example": "https://client.com/callback", "format": "uri", "description": "URL to receive status update callback" }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Order created",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "example": {
+                          "error": false,
+                          "code": 200,
+                          "message": "Order Created",
+                          "data": {
+                            "invoice_number": "INV-API-A1B2C3",
+                            "ServiceName": "86 Diamonds",
+                            "price": 18500,
+                            "game": "Mobile Legends",
+                            "uid": "12345678",
+                            "server": "1234",
+                            "created_at": "2026-05-11T16:00:00Z"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "400": {
+                  "description": "Insufficient balance",
+                  "content": { "application/json": { "schema": { "example": { "error": true, "code": 400, "message": "Insufficient balance" } } } }
+                },
+                "404": {
+                  "description": "Product not found",
+                  "content": { "application/json": { "schema": { "example": { "error": true, "code": 404, "message": "Product not found or inactive" } } } }
+                },
+                "409": {
+                  "description": "Duplicate reference",
+                  "content": { "application/json": { "schema": { "example": { "success": false, "message": "Duplicate order detected." } } } }
+                },
+                "422": {
+                  "description": "Validation error",
+                  "content": { "application/json": { "schema": { "example": { "error": true, "code": 422, "message": "The referenceNumber field is required." } } } }
+                },
+                "500": {
+                  "description": "Server error",
+                  "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+                }
+              }
+            }
+          },
+          "/api/v2/check-status": {
+            "post": {
+              "tags": ["Order"],
+              "summary": "Check transaction status",
+              "description": "Check transaction status by invoice number or reference number.",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "required": ["order_id"],
+                      "properties": {
+                        "order_id": { "type": "string", "example": "INV-API-A1B2C3", "description": "Invoice number or reference number" }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Transaction status",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "example": {
+                          "error": false,
+                          "code": 200,
+                          "message": "Success",
+                          "data": {
+                            "invoice": "INV-API-A1B2C3",
+                            "product_name": "86 Diamonds",
+                            "transaction_status": "Sukses",
+                            "serial_number": "SN-9876543210",
+                            "note": "Transaksi Berhasil",
+                            "created_at": "2026-05-11T16:00:00Z"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "404": {
+                  "description": "Order not found",
+                  "content": { "application/json": { "schema": { "example": { "error": true, "code": 404, "message": "Order not found", "data": null } } } }
+                },
+                "422": {
+                  "description": "Validation error",
+                  "content": { "application/json": { "schema": { "example": { "error": true, "code": 422, "message": "The order_id field is required." } } } }
+                },
+                "500": {
+                  "description": "Server error",
+                  "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+                }
+              }
+            }
+          },
+          "/api/v2/deposit-methods": {
+            "get": {
+              "tags": ["Deposit"],
+              "summary": "Get deposit methods",
+              "description": "Mendapatkan daftar metode pembayaran yang tersedia untuk melakukan isi ulang saldo.",
+              "responses": {
+                "200": { "description": "Daftar metode deposit" }
+              }
+            }
+          },
+          "/api/v2/deposit": {
+            "post": {
+              "tags": ["Deposit"],
+              "summary": "Request Deposit",
+              "description": "Membuat request pengisian saldo (deposit). Mendukung integrasi payment gateway.",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "required": ["payment_method_code", "amount", "referenceNumber"],
+                      "properties": {
+                        "payment_method_code": { "type": "string", "example": "QRIS" },
+                        "amount": { "type": "integer", "example": 50000 },
+                        "referenceNumber": { "type": "string", "example": "DEP-001" }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "Deposit berhasil dibuat",
+                  "content": {
+                    "application/json": {
+                      "schema": {
+                        "example": {
+                          "error": false,
+                          "code": 200,
+                          "message": "Deposit Created",
+                          "data": {
+                            "deposit": {
+                              "invoice_number": "ODZDEP1105261643123",
+                              "payment_name": "QRIS Duitku",
+                              "amount": 50000,
+                              "fee": 750,
+                              "total_amount": 50750,
+                              "payment_status": "UNPAID"
+                            },
+                            "payment": {
+                              "account_name": "YouduStore PPOB",
+                              "account_number": "QRIS",
+                              "pay_url": "https://sandbox.duitku.com/webapi/...",
+                              "qr_string": "00020101021126570011..."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/api/v2/callback": {
+            "post": {
+              "tags": ["Callback"],
+              "summary": "Receive transaction callback",
+              "description": "Sistem kami akan mengirimkan POST request ke URL Anda saat status pesanan berubah.",
+              "requestBody": {
+                "required": true,
+                "content": {
+                  "application/json": {
+                    "schema": {
+                      "type": "object",
+                      "required": ["reference", "status"],
+                      "properties": {
+                        "reference": { "type": "string", "example": "INV-API-A1B2C3", "description": "Invoice number of the order" },
+                        "status": { "type": "string", "example": "Sukses", "enum": ["Sukses", "Gagal", "Proses", "Sandbox - Sukses"], "description": "Transaction status" },
+                        "message": { "type": "string", "example": "Topup berhasil", "description": "Status message from provider" },
+                        "serial_number": { "type": "string", "example": "SN123456789", "description": "Serial number (SN) from provider" }
+                      }
+                    }
+                  }
+                }
+              },
+              "responses": {
+                "200": { "description": "Callback processed" },
+                "404": { "description": "Order not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
+              }
+            }
+          }
+        },
+        "components": {
+          "securitySchemes": {
+            "bearerAuth": {
+              "type": "http",
+              "scheme": "bearer",
+              "description": "User API Token. (Tanpa perlu menambah kata 'Bearer ')"
+            },
+            "apiKeyAuth": {
+              "type": "apiKey",
+              "in": "header",
+              "name": "X-API-KEY",
+              "description": "Global API Access Key."
+            }
+          },
+          "schemas": {
+            "ErrorResponse": {
+              "type": "object",
+              "properties": {
+                "error": { "type": "boolean", "example": true },
+                "code": { "type": "integer", "example": 500 },
+                "message": { "type": "string", "example": "Server error" }
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+  </body>
+</html>
